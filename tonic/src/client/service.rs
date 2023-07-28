@@ -45,6 +45,10 @@ where
     }
 
     fn call(&mut self, request: http::Request<ReqBody>) -> Self::Future {
+        println!(
+            "[dan] tonic GrpcService.call(request.uri()={:?})",
+            request.uri()
+        );
         Service::call(self, request)
     }
 }
