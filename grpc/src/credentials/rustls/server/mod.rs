@@ -56,7 +56,7 @@ use crate::credentials::server::HandshakeOutput;
 use crate::credentials::server::ServerConnectionSecurityInfo;
 use crate::private;
 use crate::rt::AsyncIoAdapter;
-use crate::rt::GrpcEndpoint;
+use crate::rt::BoxEndpoint;
 use crate::rt::GrpcRuntime;
 
 #[cfg(test)]
@@ -338,15 +338,14 @@ impl ProducesTickets for NoTicketer {
     }
 }
 
+#[tonic::async_trait]
 impl ServerCredentials for RustlsServerCredendials {
-    type Output<Input> = TlsStream<Input>;
-
-    async fn accept<Input: GrpcEndpoint>(
+    async fn accept(
         &self,
-        source: Input,
+        source: BoxEndpoint,
         _runtime: GrpcRuntime,
         _token: private::Internal,
-    ) -> Result<HandshakeOutput<Self::Output<Input>>, String> {
+    ) -> Result<HandshakeOutput, String> {
         let input_io = AsyncIoAdapter::new(source);
         let tls_stream = self
             .acceptor
@@ -366,7 +365,7 @@ impl ServerCredentials for RustlsServerCredendials {
         );
         let endpoint = TlsStream::new(RustlsStream::Server(tls_stream));
         Ok(HandshakeOutput {
-            endpoint,
+            endpoint: Box::new(endpoint),
             security: auth_info,
         })
     }
